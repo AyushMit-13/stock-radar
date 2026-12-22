@@ -31,7 +31,7 @@ for page in PAGES:
         app.sidebar.slider[0].set_value(change).run()
         assert not app.exception, (page, product, change, app.exception)
     if page == "":
-        assert app.header[0].value == "Weekly brief"
+        assert app.header[0].value == "Action plan"
         assert not app.selectbox, "the AI choice should not be shown"
         app.text_input[0].set_value("Can the south warehouse receive goods on a Saturday?").run()
         assert not app.exception and any("DOC-008" in m.value for m in app.markdown)

@@ -220,7 +220,7 @@ def suppliers():
 
 def brief():
     import planner_answer as pa
-    st.header("Weekly brief")
+    st.header("Action plan")
     q = st.text_input("Search supplier notices and company policies", placeholder="Can WH-SOUTH receive goods on a Saturday?", icon=":material/search:")
     if q:
         from document_search import WEAK
@@ -236,7 +236,7 @@ def brief():
     refresh = b.button("Update answer", icon=":material/refresh:", width="stretch", help="Writes the answer again from the latest figures and documents. This can take up to a minute.")
     st.markdown(pa.QUESTION)
     if change:
-        st.info("This brief uses the original forecast, not the demand change set in the sidebar.")
+        st.info("This page uses the original forecast, not the demand change set in the sidebar.")
     if refresh:
         with st.spinner("Reading the figures and documents…"):
             used, text, notes, _ = pa.answer("auto")  # tries each AI in turn
@@ -256,7 +256,7 @@ def brief():
         st.info("There is no saved answer for the current figures. Select “Update answer” to write one.")
 
 
-PAGES = [(brief, "Weekly brief", "description"), (command_center, "Overview", "dashboard"),
+PAGES = [(brief, "Action plan", "description"), (command_center, "Overview", "dashboard"),
          (demand_forecast, "Demand forecast", "trending_up"),
          (shortages, "Shortages", "inventory_2"), (suppliers, "Suppliers", "local_shipping")]
 st.navigation({"Stock Radar": [
