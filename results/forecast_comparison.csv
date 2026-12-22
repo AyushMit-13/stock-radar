@@ -1,0 +1,9 @@
+method,choose: daily WAPE %,choose: 7-day WAPE %,choose: bias %,check: daily WAPE %,check: 7-day WAPE %,check: bias %
+Same day last week,14.24,6.25,-0.4,15.4,8.22,-1.22
+7-day average,13.18,6.24,-0.4,13.91,8.2,-1.22
+7-day average x weekday,11.16,6.23,-0.43,12.04,8.19,-1.19
+Exponential smoothing (ETS),11.86,6.69,-0.2,12.07,7.97,-1.09
+SARIMA,12.61,7.25,-0.23,12.34,7.88,-1.53
+Ridge regression,11.25,6.29,-0.77,11.83,7.83,-0.91
+Random forest,11.34,6.42,-0.77,12.02,8.08,-1.06
+Gradient boosting,11.51,6.57,-0.81,11.94,7.95,-0.94
