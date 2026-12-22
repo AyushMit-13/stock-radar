@@ -41,17 +41,12 @@ DATE = st.column_config.DateColumn(format="D MMM")
 WHOLE = st.column_config.NumberColumn(format="%.0f")
 
 # ---------- Sidebar ----------
-SCREENS = ["Command center", "Demand forecast", "Shortages and transfers", "Suppliers", "Planner brief"]
-asked = st.query_params.get("screen", SCREENS[0])
 with st.sidebar:
-    st.title("Supply chain planner")
-    screen = st.radio("Screen", SCREENS, index=SCREENS.index(asked) if asked in SCREENS else 0)
-    st.divider()
+    st.subheader("Filters")
     all_products, all_warehouses = [sorted(scenario(0)["pairs"].index.get_level_values(i).unique()) for i in (0, 1)]
     products = st.multiselect("Products", all_products, placeholder="All products") or all_products
     warehouses = st.multiselect("Warehouses", all_warehouses, placeholder="All warehouses") or all_warehouses
     change = st.slider("What if demand changes?", -20, 50, 0, 5, format="%d%%", help="Added on top of the forecast. P101's recent surge is already in the forecast.")
-st.query_params["screen"] = screen
 
 s = scenario(change)
 pairs, today = pick(s["pairs"].reset_index()), s["today"]
@@ -64,10 +59,10 @@ def command_center():
     total = pairs.groupby("Product_ID")["short_likely"].sum()
     overdue = pick(s["waiting"]).query("Promised_Date < @today")
     a, b, c, d = st.columns(4)
-    a.metric("High-risk locations", f"{len(high)} of {len(pairs)}")
-    b.metric("Units short", f"{pairs['short_likely'].sum():,.0f}", help="Before any deliveries, because none is certain.")
-    c.metric("Overdue orders", len(overdue), help="Supplier orders not arrived and past the promised date.")
-    d.metric("Most at risk", total.idxmax() if total.max() > 0 else "None")
+    a.metric("High-risk locations", f"{len(high)} of {len(pairs)}", border=True)
+    b.metric("Units short", f"{pairs['short_likely'].sum():,.0f}", help="Before any deliveries, because none is certain.", border=True)
+    c.metric("Overdue orders", len(overdue), help="Supplier orders not arrived and past the promised date.", border=True)
+    d.metric("Most at risk", total.idxmax() if total.max() > 0 else "None", border=True)
 
     left, right = st.columns([3, 2], gap="large")
     with left:
@@ -118,9 +113,9 @@ def demand_forecast():
     past = pick(history()).groupby("Date")["demand"].sum()
     f = pick(s["forecast"]).groupby("Date")[["likely", "high"]].sum()
     a, b, c = st.columns(3)
-    a.metric("Likely demand, next 7 days", f"{f['likely'].sum():,.0f}")
-    b.metric("High demand, next 7 days", f"{f['high'].sum():,.0f}")
-    c.metric("Actual, last 7 days", f"{past.iloc[-7:].sum():,.0f}")
+    a.metric("Likely demand, next 7 days", f"{f['likely'].sum():,.0f}", border=True)
+    b.metric("High demand, next 7 days", f"{f['high'].sum():,.0f}", border=True)
+    c.metric("Actual, last 7 days", f"{past.iloc[-7:].sum():,.0f}", border=True)
     recent = past.iloc[-42:]
     fig = go.Figure()
     fig.add_scatter(x=recent.index, y=recent, name="Past orders", line=dict(color=INK, width=2))
@@ -152,11 +147,11 @@ def shortages():
     count = right.segmented_control("Deliveries", ["Count none", "Count likely ones"], default="Count none") == "Count likely ones"
     days, x = data.by_day(s, pair, count), s["pairs"].loc[pair]
     a, b, c, d = st.columns(4)
-    a.metric("Stock today", f"{x['stock']:,.0f}")
-    b.metric("Likely demand", f"{x['likely_demand']:,.0f}")
-    c.metric("Units short", f"{days['Short'].sum():,.0f}")
+    a.metric("Stock today", f"{x['stock']:,.0f}", border=True)
+    b.metric("Likely demand", f"{x['likely_demand']:,.0f}", border=True)
+    c.metric("Units short", f"{days['Short'].sum():,.0f}", border=True)
     out = days.loc[days["Short"].cumsum() > .5, "Date"]
-    d.metric("Runs out on", f"{out.iloc[0]:%d %b}" if len(out) else "Not this week")
+    d.metric("Runs out on", f"{out.iloc[0]:%d %b}" if len(out) else "Not this week", border=True)
     fig = go.Figure()
     fig.add_bar(x=days["Date"], y=days["Covered"], name="Demand we can cover", marker_color=SAND, hovertemplate="%{y:.0f}")
     fig.add_bar(x=days["Date"], y=days["Short"], name="Short", marker_color=RISK["High"], hovertemplate="%{y:.0f}")
@@ -253,4 +248,8 @@ def brief():
             st.markdown(f"**{r.Document_ID}, {r.Title}** ({r.Effective_Date:%d %b})  \n{r.Document_Text}")
 
 
-dict(zip(SCREENS, [command_center, demand_forecast, shortages, suppliers, brief]))[screen]()
+PAGES = [(command_center, "Command center", "dashboard"), (demand_forecast, "Demand forecast", "trending_up"),
+         (shortages, "Shortages and transfers", "inventory_2"), (suppliers, "Suppliers", "local_shipping"), (brief, "Planner brief", "description")]
+st.navigation({"Supply chain planner": [
+    st.Page(f, title=title, icon=f":material/{icon}:", url_path=title.lower().replace(" ", "-"), default=n == 0)
+    for n, (f, title, icon) in enumerate(PAGES)]}).run()
