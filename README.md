@@ -27,7 +27,7 @@ python3.12 -m venv .venv
 
 Then open http://localhost:8501. The results are already saved in the repo, so the dashboard works straight away. The first document search downloads a small language model, so it needs internet once.
 
-**AI answer (optional).** The Action plan page opens with a saved AI answer. To write a new one, use one of these:
+**AI answer (optional).** The Action plan page opens with a saved AI answer. To write a new one, set up at least one of these. The app tries Claude, then Google, then Groq:
 
 - Google or Groq: put `GEMINI_API_KEY=...` or `GROQ_API_KEY=...` in a file called `.env`. Never commit this file.
 - Claude: install Claude Code and sign in.
@@ -50,7 +50,7 @@ To redo all the results, run steps 1 to 6 in this order, for example `.venv/bin/
 
 We forecast **customer orders, not sales**. When stock runs out, sales fall even though customers still want the product.
 
-An AI answer is **rejected if it contains a number, product, supplier or document we did not supply**. This does not catch every wrong sentence, so a person should still read it.
+An AI answer is **rejected if it contains a number, date, product, supplier or document we did not supply**. This does not catch every wrong sentence, so a person should still read it.
 
 ## How well it works
 
@@ -80,6 +80,6 @@ Run any test with, for example, `.venv/bin/python test_shortage_check.py`.
 - Warehouse receipts do not match supplier orders, so arrival dates are uncertain.
 - The size of the P101 priority order is not in the data.
 - The brief and the data disagree: P101 orders rose 56%, not 40%, and S201 supplies 23% of units ordered, not 35%.
-- The AI answer has been tested live with Claude only, not yet with Google or Groq.
+- AI answers differ in quality. Claude, Google and Groq all work, but in our tests Google and Groq made small reasoning mistakes that the check cannot catch, so Claude is tried first.
 
 The system only suggests. A person approves every action.

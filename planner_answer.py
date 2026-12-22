@@ -1,6 +1,6 @@
 """Answer the planner's main question using our figures and the current documents.
 
-.venv/bin/python planner_answer.py                 best available: google, groq, claude, then template
+.venv/bin/python planner_answer.py                 best available: claude, google, groq, then template
 .venv/bin/python planner_answer.py --ai groq       choose one: google, groq, claude or template
 
 Google and Groq need a free key in a file called .env (never committed):
@@ -154,8 +154,14 @@ def read_key(name):
 
 
 # Both accept the same request format. Change the model with GEMINI_MODEL or GROQ_MODEL.
-SERVICES = {"google": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY", "GEMINI_MODEL", "gemini-3.8-flash"),
+SERVICES = {"google": ("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "GEMINI_API_KEY", "GEMINI_MODEL", "gemini-3.8-flash,gemini-3.5-flash-lite"),
             "groq": ("https://api.groq.com/openai/v1/chat/completions", "GROQ_API_KEY", "GROQ_MODEL", "openai/gpt-oss-120b")}
+
+
+def tidy(text):
+    """Some models write 1,649 with a special space and DOC-004 with a special hyphen. Use the normal ones."""
+    text = re.sub(r"(?<!\w)(\d{1,3})[\u00a0\u2009\u202f](?=\d{3}(?!\d))", r"\1,", text)
+    return re.sub(r"[\u00a0\u2009\u202f]", " ", text).replace("\u2011", "-").replace("【", "[").replace("】", "]")
 
 
 def ask_service(name, prompt):
@@ -163,15 +169,23 @@ def ask_service(name, prompt):
     key = read_key(key_name)
     if not key:
         raise RuntimeError(f"no {key_name} found")
-    r = requests.post(url, headers={"Authorization": f"Bearer {key}"}, timeout=90, json={
-        "model": read_key(model_name) or default, "max_tokens": 3500, "reasoning_effort": "low",
-        "messages": [{"role": "system", "content": RULES}, {"role": "user", "content": prompt}]})
-    if not r.ok:
-        raise RuntimeError(f"{name} returned error {r.status_code}: {r.text[:200]}")
-    choice = r.json()["choices"][0]
-    if choice.get("finish_reason") != "stop" or not choice["message"].get("content"):
-        raise RuntimeError(f"{name} gave an incomplete answer")
-    return choice["message"]["content"]
+    errors = []
+    for model in (read_key(model_name) or default).split(","):  # a busy model is skipped for the next one
+        try:
+            r = requests.post(url, headers={"Authorization": f"Bearer {key}"}, timeout=40, json={
+                "model": model.strip(), "max_tokens": 3500, "reasoning_effort": "low",
+                "messages": [{"role": "system", "content": RULES}, {"role": "user", "content": prompt}]})
+        except requests.RequestException as e:
+            errors.append(f"{model}: {type(e).__name__}")
+            continue
+        if not r.ok:
+            errors.append(f"{model}: error {r.status_code}")
+            continue
+        choice = r.json()["choices"][0]
+        if choice.get("finish_reason") == "stop" and choice["message"].get("content"):
+            return tidy(choice["message"]["content"])
+        errors.append(f"{model}: incomplete answer")
+    raise RuntimeError("; ".join(errors))
 
 
 def ask_claude(prompt):
@@ -195,9 +209,26 @@ def tokens(text):
             for t in [t.rstrip(",.")]}
 
 
+# The documents say "five calendar days"; an answer may say "5". One and two are left out, as they are common words.
+WORDS = {w: str(n) for n, w in enumerate("three four five six seven eight nine ten eleven twelve".split(), 3)}
+
+
+MONTHS = "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec"
+
+
+def dates(text):
+    """Dates such as 4 Oct, 04 October or Oct 4, all written as '4 Oct'."""
+    found = re.findall(rf"\b(\d{{1,2}}) ({MONTHS})[a-z]*\b", text)
+    found += [(d, m) for m, d in re.findall(rf"\b({MONTHS})[a-z]* (\d{{1,2}})\b", text)]
+    found += [(d, MONTHS.split("|")[int(m) - 1]) for m, d in re.findall(r"\b20\d\d-(\d\d)-(\d\d)\b", text)]
+    return {f"{int(d)} {m}" for d, m in found}
+
+
 def problems(answer, allowed):
     """Anything in the answer that was not supplied. This does not prove each sentence is right."""
-    found = [f"not in our data: {t}" for t in sorted(tokens(answer) - tokens(allowed))]
+    spelled = {WORDS[w] for w in re.findall(r"[a-z]+", allowed.lower()) if w in WORDS}
+    found = [f"not in our data: {t}" for t in sorted(tokens(answer) - tokens(allowed) - spelled)]
+    found += [f"date not in our data: {d}" for d in sorted(dates(answer) - dates(allowed))]
     found += [f"missing section: {h}" for h in re.findall(r"^## .+$", RULES, re.M) if h not in answer]
     return found
 
@@ -206,7 +237,7 @@ def answer(ai="auto"):
     g, docs = gather(), find_documents()
     allowed = f"FIGURES\n{facts_text(g)}\n\nDOCUMENTS\n{documents_text(docs)}\n\nQUESTION\n{QUESTION}"
     notes = []
-    for name in ["google", "groq", "claude"] if ai == "auto" else [] if ai == "template" else [ai]:
+    for name in ["claude", "google", "groq"] if ai == "auto" else [] if ai == "template" else [ai]:
         try:
             text = ask_claude(allowed) if name == "claude" else ask_service(name, allowed)
             bad = problems(text, allowed)
