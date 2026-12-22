@@ -1,0 +1,6 @@
+option,covers_up_to,timing,extra_cost,source
+Ship from WH-NORTH,1649,Stock is already there,None known,DOC-007
+Ship from WH-SOUTH,150,Stock is already there,None known,DOC-002
+Ship from WH-WEST,81,Stock is already there,None known,DOC-020
+Transfer from WH-NORTH,1411,Lands 03 Oct; deadline 04 Oct,Not in the data,"DOC-001, DOC-007"
+Buy from S206,Not confirmed,02 Oct to 07 Oct; may miss the deadline,"25%, about INR 108 a unit","DOC-006, DOC-017, DOC-019"
