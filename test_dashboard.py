@@ -5,6 +5,7 @@ from streamlit.testing.v1 import AppTest
 from streamlit.util import calc_hash
 
 import dashboard_data as data
+import planner_answer as pa
 from compare_forecasts import RESULTS
 from forecast import SERIES
 
@@ -18,7 +19,7 @@ for pair, x in s["pairs"].iterrows():  # the daily chart adds up to the headline
 assert data.scenario(40)["pairs"]["short_likely"].sum() > s["pairs"]["short_likely"].sum()
 
 headings = set()
-PAGES = ["", "demand-forecast", "shortages-and-transfers", "suppliers", "planner-brief"]
+PAGES = ["", "command-center", "demand-forecast", "shortages-and-transfers", "suppliers"]  # "" is the home page
 for page in PAGES:
     app = AppTest.from_file("dashboard.py", default_timeout=60)
     app._page_hash = calc_hash(page)  # open this page, as clicking the menu does
@@ -29,9 +30,19 @@ for page in PAGES:
         app.sidebar.multiselect[0].set_value(product)
         app.sidebar.slider[0].set_value(change).run()
         assert not app.exception, (page, product, change, app.exception)
-    if app.button:  # the planner brief, written without AI
+    if page == "":
+        assert app.header[0].value == "Planner brief"
+        assert "Template" not in " ".join(app.selectbox[0].options)
+        assert any("P108" in m.value and "Short answer" in m.value for m in app.markdown)
+        # Fake AIs, so the test calls no real service and saves nothing.
+        kept, pa.save = [], lambda used, text: kept.append(used)
+        pa.answer = lambda ai: (ai, "new text", [], "")
         app.button[0].click().run()
-        assert not app.exception and any("P108 is most at risk" in m.value for m in app.markdown)
+        assert kept == ["claude"] and not app.warning and not app.exception
+        pa.answer = lambda ai: ("template", "template text", ["no key found"], "")
+        app.button[0].click().run()
+        assert kept == ["claude"] and "no key found" in app.warning[0].value
+        assert any("Short answer" in m.value for m in app.markdown) and not any("template text" in m.value for m in app.markdown)
     print("OK:", app.header[0].value)
 assert len(headings) == len(PAGES), "some pages did not open"
 print("All dashboard checks passed.")

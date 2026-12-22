@@ -218,6 +218,21 @@ def answer(ai="auto"):
     return "template", template(g), notes, allowed
 
 
+def save(used, text):
+    (RESULTS / f"planner_answer_{used}.md").write_text(f"Written by: {used}\n\n{text}\n")
+
+
+def last_ai_answer():
+    """The newest saved AI answer that still agrees with our current figures, or None."""
+    files = [RESULTS / f"planner_answer_{n}.md" for n in ("claude", "google", "groq")]
+    allowed = f"{facts_text(gather())}\n{documents_text(pd.read_csv(CLEAN / 'documents.csv', parse_dates=['Effective_Date']))}\n{QUESTION}"
+    for f in sorted((f for f in files if f.exists()), key=lambda f: f.stat().st_mtime, reverse=True):
+        first, _, text = f.read_text().partition("\n\n")
+        if not problems(text, allowed):
+            return first.removeprefix("Written by: "), text
+    return None
+
+
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--ai", default="auto", choices=["auto", "google", "groq", "claude", "template"])
@@ -225,4 +240,4 @@ if __name__ == "__main__":
     for n in notes:
         print("Note:", n)
     print(f"Written by: {used}\n\n{text}")
-    (RESULTS / f"planner_answer_{used}.md").write_text(f"Written by: {used}\n\n{text}\n")
+    save(used, text)

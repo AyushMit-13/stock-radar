@@ -224,18 +224,24 @@ def brief():
     st.markdown(f"**Question:** {pa.QUESTION}")
     if change:
         st.info("This brief uses the original forecast, not the demand change set in the sidebar.")
-    ways = {"Template, no AI": "template", "Claude": "claude", "Google Gemini": "google", "Groq": "groq"}
+    ways = {"Claude": "claude", "Google Gemini": "google", "Groq": "groq"}
     a, b = st.columns([3, 1], vertical_alignment="bottom")
-    way = a.selectbox("Who should write the answer?", list(ways))
-    if b.button("Write the answer", type="primary", width="stretch"):
-        with st.spinner("Reading the figures and documents…"):
-            st.session_state.brief = pa.answer(ways[way])[:3]
-    used, text, notes = st.session_state.get("brief", ("template", pa.template(pa.gather()), []))
-    for n in notes:
-        st.warning(f"{n}. Showing the template instead.")
-    with st.container(border=True):
-        st.markdown(text.replace("## ", "#### "))
-    st.caption(f"Written by: {used}. AI answers are rejected if they contain a number or document we did not supply. Please still read them with care.")
+    way = a.selectbox("Which AI should write the answer?", list(ways))
+    if b.button("Write a new answer", type="primary", width="stretch"):
+        with st.spinner(f"{way} is reading the figures and documents…"):
+            used, text, notes, _ = pa.answer(ways[way])
+        if used == ways[way]:
+            pa.save(used, text)
+        else:  # it failed or was rejected, so keep the last good answer
+            st.warning(f"{way} could not write a reliable answer. {' '.join(notes)}")
+    saved = pa.last_ai_answer()
+    if saved:
+        used, text = saved
+        with st.container(border=True):
+            st.markdown(text.replace("## ", "#### "))
+        st.caption(f"Written by {used.capitalize()} from our figures and documents. An answer is rejected if it contains a number or document we did not supply. Please still read it with care.")
+    else:
+        st.info("There is no saved answer for the current figures. Choose an AI and write one.")
 
     st.subheader("Search the documents")
     q = st.text_input("Ask a question", placeholder="Can WH-SOUTH receive goods on a Saturday?")
@@ -248,8 +254,9 @@ def brief():
             st.markdown(f"**{r.Document_ID}, {r.Title}** ({r.Effective_Date:%d %b})  \n{r.Document_Text}")
 
 
-PAGES = [(command_center, "Command center", "dashboard"), (demand_forecast, "Demand forecast", "trending_up"),
-         (shortages, "Shortages and transfers", "inventory_2"), (suppliers, "Suppliers", "local_shipping"), (brief, "Planner brief", "description")]
+PAGES = [(brief, "Planner brief", "description"), (command_center, "Command center", "dashboard"),
+         (demand_forecast, "Demand forecast", "trending_up"),
+         (shortages, "Shortages and transfers", "inventory_2"), (suppliers, "Suppliers", "local_shipping")]
 st.navigation({"Supply chain planner": [
     st.Page(f, title=title, icon=f":material/{icon}:", url_path=title.lower().replace(" ", "-"), default=n == 0)
     for n, (f, title, icon) in enumerate(PAGES)]}).run()
