@@ -13,9 +13,11 @@ s = data.scenario(0)
 saved = pd.read_csv(RESULTS / "shortages.csv").set_index(SERIES)["short_likely"]
 assert np.allclose(s["pairs"]["short_likely"].sort_index(), saved.sort_index(), atol=.01)
 assert len(s["actions"]) == len(pd.read_csv(RESULTS / "recommendations.csv"))
-for pair, x in s["pairs"].iterrows():  # the daily chart adds up to the headline number
-    assert abs(data.by_day(s, pair, False)["Short"].sum() - x["short_likely"]) <= .5
-    assert abs(data.by_day(s, pair, True)["Short"].sum() - x["short_with_deliveries"]) <= .5
+for pair, x in s["pairs"].iterrows():  # the charts add up to the saved shortages
+    d = data.by_day(s, pair).drop(columns="Date")
+    assert (d >= -1e-6).all().all() and abs(d.sum().sum() - x["likely_demand"]) < .01
+    assert abs(x["likely_demand"] - d["Stock"].sum() - x["short_likely"]) <= .5
+    assert abs(d[["Transfers", "Still short"]].sum().sum() - x["short_with_deliveries"]) <= .5
 assert data.scenario(40)["pairs"]["short_likely"].sum() > s["pairs"]["short_likely"].sum()
 
 headings = set()

@@ -38,7 +38,6 @@ def pick(df):
 
 
 DATE = st.column_config.DateColumn(format="D MMM")
-WHOLE = st.column_config.NumberColumn(format="%.0f")
 
 # ---------- Sidebar ----------
 with st.sidebar:
@@ -136,37 +135,59 @@ def demand_forecast():
     st.caption(f"Average daily error in the last 3 test weeks; lower is better. We use {CHOSEN}, which is practically tied with the best methods.")
 
 
+COVER = {"Stock": "#6b5642", "Likely deliveries": "#e0cfb4", "Transfers": "#b08d5e", "Still short": RISK["High"]}
+
+
 def shortages():
     st.header("Shortages")
-    # The most at-risk product comes first, then its worst warehouse.
-    risky = pairs.assign(all=pairs.groupby("Product_ID")["short_likely"].transform("sum")).sort_values(["all", "short_likely"], ascending=False)
-    names = [f"{p} in {w}" for p, w in risky[SERIES].itertuples(index=False)]
-    left, right = st.columns([2, 3])
-    chosen = left.selectbox("Product and warehouse", names)
-    pair = tuple(chosen.split(" in "))
-    count = right.segmented_control("Deliveries", ["Count none", "Count likely ones"], default="Count none") == "Count likely ones"
-    days, x = data.by_day(s, pair, count), s["pairs"].loc[pair]
-    a, b, c, d = st.columns(4)
-    a.metric("Stock today", f"{x['stock']:,.0f}", border=True)
-    b.metric("Likely demand", f"{x['likely_demand']:,.0f}", border=True)
-    c.metric("Units short", f"{days['Short'].sum():,.0f}", border=True)
-    out = days.loc[days["Short"].cumsum() > .5, "Date"]
-    d.metric("Runs out on", f"{out.iloc[0]:%d %b}" if len(out) else "Not this week", border=True)
-    fig = go.Figure()
-    fig.add_bar(x=days["Date"], y=days["Covered"], name="Demand we can cover", marker_color=SAND, hovertemplate="%{y:.0f}")
-    fig.add_bar(x=days["Date"], y=days["Short"], name="Short", marker_color=RISK["High"], hovertemplate="%{y:.0f}")
-    fig.update_layout(barmode="stack", bargap=.35, hovermode="x unified")
-    fig.update_yaxes(gridcolor=GRID, title="Units a day")
-    fig.update_xaxes(tickformat="%a %d %b", dtick=86400000)
-    show(fig)
-    st.caption("Use “Count none” as the main warning. In past weeks it missed no stockouts, while counting likely deliveries missed 7 of 98.")
-    with st.expander("Day by day"):
-        table(days, Date=DATE, **{k: WHOLE for k in days.columns[1:]})
-    acts = s["actions"].set_index(SERIES)
-    if pair in acts.index:
-        st.subheader("What to do")
-        for r in acts.loc[[pair]].itertuples():
-            st.markdown(f"**{r.action}.** {r.detail}  \nIn time: {r.in_time}. Approval: {r.approval}. Source: {r.source}.")
+    c = pick(data.coverage(s))
+    if c.empty:
+        st.success("No shortages expected for this selection.")
+    else:
+        gap = c["Still short"] + c["Likely deliveries"] + c["Transfers"]
+        a, b, d, e = st.columns(4)
+        a.metric("Short next week", f"{gap.sum():,.0f}", border=True, help="Demand next week that today's stock cannot cover.")
+        b.metric("Likely deliveries cover", f"{c['Likely deliveries'].sum():,.0f}", border=True, help="Only if suppliers deliver when we expect.")
+        d.metric("Transfers cover", f"{c['Transfers'].sum():,.0f}", border=True, help="Extra units saved after likely deliveries.")
+        e.metric("Still need to find", f"{c['Still short'].sum():,.0f}", border=True)
+
+        st.subheader("How much of next week's demand can we cover?")
+        c = c.sort_values("Still short")
+        names = c["Product_ID"] + " " + c["Warehouse_ID"]
+        fig = go.Figure()
+        for part, colour in COVER.items():
+            fig.add_bar(y=names, x=c[part], name=part, orientation="h", marker=dict(color=colour, line=dict(color="white", width=1)),
+                        text=[f"{v:.0f}" if v >= 25 else "" for v in c[part]], textposition="inside", insidetextanchor="middle", textangle=0,
+                        textfont=dict(color=INK if part == "Likely deliveries" else "white"), hovertemplate="%{x:.0f} units")
+        fig.update_layout(barmode="stack", bargap=.25, hovermode="y unified", legend_traceorder="normal")
+        fig.update_xaxes(visible=False)
+        show(fig, 90 + 30 * len(c))
+        st.caption("Each bar is one week's demand, in units. Likely deliveries are not certain: in past weeks, relying on them missed 7 of 98 stockouts.")
+
+        st.subheader("Look at one shortage")
+        worst = c.assign(all=c.groupby("Product_ID")["Still short"].transform("sum")).sort_values(["all", "Still short"], ascending=False)
+        chosen = st.selectbox("Product and warehouse", [f"{p} in {w}" for p, w in worst[SERIES].itertuples(index=False)])
+        pair = tuple(chosen.split(" in "))
+        days, x = data.by_day(s, pair), s["pairs"].loc[pair]
+        covered = days[["Stock", "Likely deliveries", "Transfers"]].sum().sum()
+        if covered < 1:
+            st.error(f"**{chosen} is already out of stock.** Customers are likely to want about {x['likely_demand']:.0f} units next week, "
+                     f"{days['Still short'].min():.0f} to {days['Still short'].max():.0f} a day. No likely delivery or transfer can help, so the actions below are what is left.")
+        else:
+            st.markdown(f"Customers are likely to want about **{x['likely_demand']:.0f}** units. We could cover **{covered:.0f}** and would still be short of **{days['Still short'].sum():.0f}**.")
+            fig = go.Figure()
+            for part, colour in COVER.items():
+                if days[part].sum() >= .5:
+                    fig.add_bar(x=days["Date"], y=days[part], name=part, marker_color=colour, hovertemplate="%{y:.0f}")
+            fig.update_layout(barmode="stack", bargap=.4, hovermode="x unified", legend_traceorder="normal", showlegend=True)
+            fig.update_yaxes(gridcolor=GRID, title="Units a day")
+            fig.update_xaxes(tickformat="%a %d %b", dtick=86400000)
+            show(fig, 320)
+        acts = s["actions"].set_index(SERIES)
+        if pair in acts.index:
+            st.markdown("##### What to do")
+            for r in acts.loc[[pair]].itertuples():
+                st.markdown(f"**{r.action}.** {r.detail}  \nIn time: {r.in_time}. Approval: {r.approval}. Source: {r.source}.")
 
     st.subheader("Transfers that help")
     t = s["transfers"]
@@ -175,7 +196,7 @@ def shortages():
         st.write("No warehouse can spare stock for this selection.")
     else:
         table(t.rename(columns={"Product_ID": "Product", "from": "From", "to": "To", "units": "Units"}))
-    st.caption("Transfers take 5 days [DOC-001]. The sending warehouse keeps 14 days of high demand, which is our assumption.")
+    st.caption("If a likely delivery already covers the shortage, the transfer is a backup in case it does not come. Transfers take 5 days [DOC-001]. The sending warehouse keeps 14 days of high demand, which is our assumption.")
 
     st.subheader("P101 priority order")
     size = st.number_input("How many units does the customer want? This is not in the data.", 0, 5000, 500, 50)
