@@ -1,0 +1,30 @@
+PO_ID,Supplier_ID,Product_ID,Warehouse_ID,Ordered_Units,Promised_Date,Delivery_Status,expected_date,expected_units,verdict,reason
+PO10028,S204,P108,WH-NORTH,86,2026-09-08,Unconfirmed,2026-09-10,83.0,Doubtful,supplier has not confirmed it
+PO10030,S204,P110,WH-WEST,173,2026-09-27,Unconfirmed,2026-09-29,167.0,Doubtful,supplier has not confirmed it
+PO10032,S205,P102,WH-SOUTH,141,2026-09-29,Open,2026-10-01,136.0,Likely,expected within the 7 days
+PO10084,S204,P104,WH-WEST,84,2026-09-07,Unconfirmed,2026-09-09,81.0,Doubtful,supplier has not confirmed it
+PO10127,S201,P107,WH-NORTH,158,2026-09-05,Unconfirmed,2026-09-07,152.0,Doubtful,supplier has not confirmed it
+PO10143,S206,P103,WH-SOUTH,95,2026-08-10,Unconfirmed,2026-08-12,90.0,Doubtful,supplier has not confirmed it
+PO10172,S204,P102,WH-NORTH,177,2026-08-26,Unconfirmed,2026-08-28,170.0,Doubtful,supplier has not confirmed it
+PO10173,S204,P103,WH-SOUTH,100,2026-09-20,Unconfirmed,2026-09-22,96.0,Doubtful,supplier has not confirmed it
+PO10196,S206,P106,WH-NORTH,158,2026-07-30,Unconfirmed,2026-08-01,149.0,Doubtful,supplier has not confirmed it
+PO10203,S202,P103,WH-SOUTH,155,2026-09-27,Open,2026-10-01,148.0,Doubtful,"past its promised date, no new date"
+PO10224,S203,P104,WH-SOUTH,201,2026-10-01,Open,2026-10-03,190.0,Likely,expected within the 7 days
+PO10229,S205,P109,WH-NORTH,76,2026-09-30,Open,2026-10-02,73.0,Likely,expected within the 7 days
+PO10249,S205,P109,WH-WEST,137,2026-10-02,Open,2026-10-04,132.0,Likely,expected within the 7 days
+PO10264,S204,P104,WH-WEST,90,2026-09-20,Open,2026-09-22,87.0,Doubtful,"past its promised date, no new date"
+PO10271,S201,P101,WH-NORTH,102,2026-10-01,Open,2026-10-13,98.0,Too late,expected after the 7 days
+PO10285,S205,P105,WH-WEST,163,2026-10-01,Open,2026-10-03,157.0,Likely,expected within the 7 days
+PO10299,S204,P109,WH-SOUTH,165,2026-09-25,Open,2026-09-27,159.0,Doubtful,"past its promised date, no new date"
+PO10352,S204,P102,WH-NORTH,115,2026-09-27,Open,2026-09-29,111.0,Doubtful,"past its promised date, no new date"
+PO10359,S206,P109,WH-SOUTH,162,2026-09-30,Open,2026-10-02,153.0,Likely,expected within the 7 days
+PO10386,S203,P106,WH-SOUTH,171,2026-09-28,Unconfirmed,2026-09-30,162.0,Doubtful,supplier has not confirmed it
+PO10403,S203,P103,WH-NORTH,166,2026-10-02,Open,2026-10-04,157.0,Likely,expected within the 7 days
+PO10408,S204,P108,WH-WEST,110,2026-08-10,Unconfirmed,2026-08-12,106.0,Doubtful,supplier has not confirmed it
+PO10439,S203,P109,WH-NORTH,183,2026-09-28,Open,2026-09-30,173.0,Likely,expected within the 7 days
+PO10440,S203,P110,WH-SOUTH,181,2026-09-23,Open,2026-09-25,172.0,Doubtful,"past its promised date, no new date"
+PO10442,S204,P102,WH-NORTH,82,2026-09-29,Open,2026-10-01,79.0,Likely,expected within the 7 days
+PO10471,S201,P101,WH-WEST,142,2026-09-21,Open,2026-10-03,136.0,Doubtful,"past its promised date, no new date"
+PO10490,S202,P110,WH-NORTH,89,2026-08-27,Unconfirmed,2026-08-31,85.0,Doubtful,supplier has not confirmed it
+PO10505,S201,P105,WH-NORTH,150,2026-09-24,Open,2026-09-26,144.0,Doubtful,"past its promised date, no new date"
+PO10533,S204,P103,WH-SOUTH,130,2026-09-22,Open,2026-09-24,125.0,Doubtful,"past its promised date, no new date"

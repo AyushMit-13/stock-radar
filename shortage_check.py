@@ -1,6 +1,6 @@
 """Compare stock with the 7-day forecast, one day at a time, for each product and warehouse.
 
-Deliveries that may arrive are NOT counted here, because none of them is certain.
+Run on its own, this counts NO deliveries, because none is certain. supplier_check.py adds the likely ones.
 """
 import matplotlib
 matplotlib.use("Agg")
@@ -15,13 +15,19 @@ from forecast import CLEAN, SERIES
 RATINGS = ["Low", "Medium", "High"]
 
 
-def run_down(stock, demand):
-    """Return units short and the first day (1 to 7) that stock cannot cover demand."""
-    left = stock - np.cumsum(demand)
-    short_days = np.flatnonzero(left < -0.5)  # ignore less than half a unit
-    if len(short_days) == 0:
-        return 0.0, None
-    return float(-left[-1]), int(short_days[0]) + 1
+def run_down(stock, demand, arriving=None):
+    """Return units short and the first day (1 to 7) that stock cannot cover demand.
+
+    Stock arriving on a day can be sold that day, as in the data. It cannot undo earlier missed orders.
+    """
+    short, first_day = 0.0, None
+    for i, wanted in enumerate(demand):
+        available = stock + (0 if arriving is None else arriving[i])
+        short += max(wanted - available, 0)
+        stock = max(available - wanted, 0)
+        if short > 0.5 and first_day is None:  # ignore less than half a unit
+            first_day = i + 1
+    return (float(short), first_day) if first_day else (0.0, None)
 
 
 def rate(short_likely, short_high):
@@ -29,13 +35,15 @@ def rate(short_likely, short_high):
     return "High" if short_likely > 0 else "Medium" if short_high > 0 else "Low"
 
 
-def check(stock, forecast):
-    """`stock`: units per pair. `forecast`: Date, product, warehouse, likely, high."""
+def check(stock, forecast, arrivals=None):
+    """`stock`: units per pair. `forecast`: Date, product, warehouse, likely, high.
+    `arrivals` (optional): units per product, warehouse and date."""
     rows = []
     for pair, days in forecast.sort_values("Date").groupby(SERIES):
         units = float(stock.loc[pair])
-        short_likely, day = run_down(units, days["likely"].to_numpy())
-        short_high, _ = run_down(units, days["high"].to_numpy())
+        coming = None if arrivals is None else [arrivals.get((*pair, d), 0) for d in days["Date"]]
+        short_likely, day = run_down(units, days["likely"].to_numpy(), coming)
+        short_high, _ = run_down(units, days["high"].to_numpy(), coming)
         rows.append({**dict(zip(SERIES, pair)), "stock": units,
                      "likely_demand": days["likely"].sum(), "high_demand": days["high"].sum(),
                      "runs_out_on": days["Date"].iloc[day - 1] if day else pd.NaT,
