@@ -7,3 +7,5 @@ sentence-transformers
 anthropic
 statsmodels
 requests
+streamlit
+plotly
