@@ -221,37 +221,39 @@ def suppliers():
 def brief():
     import planner_answer as pa
     st.header("Planner brief")
-    st.markdown(f"**Question:** {pa.QUESTION}")
+    q = st.text_input("Search supplier notices and company policies", placeholder="Can WH-SOUTH receive goods on a Saturday?", icon=":material/search:")
+    if q:
+        from document_search import WEAK
+        found = searcher().search(q)
+        with st.container(border=True):
+            if found["score"].iloc[0] < WEAK:
+                st.warning("Weak match: the documents may not answer this question.")
+            for r in found.itertuples():
+                st.markdown(f"**{r.Title}** ({r.Document_ID}, {r.Effective_Date:%d %b})  \n{r.Document_Text}")
+
+    a, b = st.columns([4, 1], vertical_alignment="center")
+    a.subheader("This week's main question")
+    refresh = b.button("Update answer", icon=":material/refresh:", width="stretch", help="Writes the answer again from the latest figures and documents. This can take up to a minute.")
+    st.markdown(pa.QUESTION)
     if change:
         st.info("This brief uses the original forecast, not the demand change set in the sidebar.")
-    ways = {"Claude": "claude", "Google Gemini": "google", "Groq": "groq"}
-    a, b = st.columns([3, 1], vertical_alignment="bottom")
-    way = a.selectbox("Which AI should write the answer?", list(ways))
-    if b.button("Write a new answer", type="primary", width="stretch"):
-        with st.spinner(f"{way} is reading the figures and documents…"):
-            used, text, notes, _ = pa.answer(ways[way])
-        if used == ways[way]:
+    if refresh:
+        with st.spinner("Reading the figures and documents…"):
+            used, text, notes, _ = pa.answer("auto")  # tries each AI in turn
+        if used == "template":  # none worked, so keep the last good answer
+            st.warning("Could not write a new answer right now.")
+            with st.expander("Why?"):
+                st.text("\n".join(notes))
+        else:
             pa.save(used, text)
-        else:  # it failed or was rejected, so keep the last good answer
-            st.warning(f"{way} could not write a reliable answer. {' '.join(notes)}")
     saved = pa.last_ai_answer()
     if saved:
         used, text = saved
         with st.container(border=True):
             st.markdown(text.replace("## ", "#### "))
-        st.caption(f"Written by {used.capitalize()} from our figures and documents. An answer is rejected if it contains a number or document we did not supply. Please still read it with care.")
+        st.caption(f"Written by AI ({used.capitalize()}) from our figures and documents. An answer is rejected if it contains a number or document we did not supply. Please still read it with care.")
     else:
-        st.info("There is no saved answer for the current figures. Choose an AI and write one.")
-
-    st.subheader("Search the documents")
-    q = st.text_input("Ask a question", placeholder="Can WH-SOUTH receive goods on a Saturday?")
-    if q:
-        from document_search import WEAK
-        found = searcher().search(q)
-        if found["score"].iloc[0] < WEAK:
-            st.warning("Weak match: the documents may not answer this question.")
-        for r in found.itertuples():
-            st.markdown(f"**{r.Document_ID}, {r.Title}** ({r.Effective_Date:%d %b})  \n{r.Document_Text}")
+        st.info("There is no saved answer for the current figures. Select “Update answer” to write one.")
 
 
 PAGES = [(brief, "Planner brief", "description"), (command_center, "Command center", "dashboard"),
