@@ -1,4 +1,4 @@
-"""Planner dashboard. Run: .venv/bin/python -m streamlit run dashboard.py"""
+"""Stock Radar, the planner dashboard. Run: .venv/bin/python -m streamlit run dashboard.py"""
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -9,7 +9,7 @@ from forecast import CHOSEN, SERIES
 INK, ACCENT, SAND, GRID = "#2b2119", "#a8481a", "#dcc7aa", "#e9e0d6"
 RISK = {"Low": "#dde6d3", "Medium": "#f0bf5a", "High": "#b8321f"}  # red, amber, green only for risk
 
-st.set_page_config(page_title="Supply chain planner", layout="wide")
+st.set_page_config(page_title="Stock Radar", layout="wide")
 scenario = st.cache_data(data.scenario)
 history, documents, accuracy = map(st.cache_data, (data.history, data.documents, data.accuracy))
 
@@ -137,7 +137,7 @@ def demand_forecast():
 
 
 def shortages():
-    st.header("Shortages and transfers")
+    st.header("Shortages")
     # The most at-risk product comes first, then its worst warehouse.
     risky = pairs.assign(all=pairs.groupby("Product_ID")["short_likely"].transform("sum")).sort_values(["all", "short_likely"], ascending=False)
     names = [f"{p} in {w}" for p, w in risky[SERIES].itertuples(index=False)]
@@ -220,7 +220,7 @@ def suppliers():
 
 def brief():
     import planner_answer as pa
-    st.header("Planner brief")
+    st.header("Weekly brief")
     q = st.text_input("Search supplier notices and company policies", placeholder="Can WH-SOUTH receive goods on a Saturday?", icon=":material/search:")
     if q:
         from document_search import WEAK
@@ -256,9 +256,9 @@ def brief():
         st.info("There is no saved answer for the current figures. Select “Update answer” to write one.")
 
 
-PAGES = [(brief, "Planner brief", "description"), (command_center, "Command center", "dashboard"),
+PAGES = [(brief, "Weekly brief", "description"), (command_center, "Overview", "dashboard"),
          (demand_forecast, "Demand forecast", "trending_up"),
-         (shortages, "Shortages and transfers", "inventory_2"), (suppliers, "Suppliers", "local_shipping")]
-st.navigation({"Supply chain planner": [
+         (shortages, "Shortages", "inventory_2"), (suppliers, "Suppliers", "local_shipping")]
+st.navigation({"Stock Radar": [
     st.Page(f, title=title, icon=f":material/{icon}:", url_path=title.lower().replace(" ", "-"), default=n == 0)
     for n, (f, title, icon) in enumerate(PAGES)]}).run()

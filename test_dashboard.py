@@ -19,7 +19,7 @@ for pair, x in s["pairs"].iterrows():  # the daily chart adds up to the headline
 assert data.scenario(40)["pairs"]["short_likely"].sum() > s["pairs"]["short_likely"].sum()
 
 headings = set()
-PAGES = ["", "command-center", "demand-forecast", "shortages-and-transfers", "suppliers"]  # "" is the home page
+PAGES = ["", "overview", "demand-forecast", "shortages", "suppliers"]  # "" is the home page
 for page in PAGES:
     app = AppTest.from_file("dashboard.py", default_timeout=60)
     app._page_hash = calc_hash(page)  # open this page, as clicking the menu does
@@ -31,7 +31,7 @@ for page in PAGES:
         app.sidebar.slider[0].set_value(change).run()
         assert not app.exception, (page, product, change, app.exception)
     if page == "":
-        assert app.header[0].value == "Planner brief"
+        assert app.header[0].value == "Weekly brief"
         assert not app.selectbox, "the AI choice should not be shown"
         app.text_input[0].set_value("Can the south warehouse receive goods on a Saturday?").run()
         assert not app.exception and any("DOC-008" in m.value for m in app.markdown)
