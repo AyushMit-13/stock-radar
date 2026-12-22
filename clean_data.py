@@ -46,6 +46,27 @@ def clean_demand():
     return df
 
 
+def clean_deliveries():
+    dates = ["Order_Date", "Promised_Date", "Actual_Delivery_Date"]
+    df = pd.read_csv(RAW / "supplier_deliveries.csv", parse_dates=dates)
+
+    # A blank delivery date means the order has not arrived, so it stays blank.
+    df["is_delivered"] = df["Actual_Delivery_Date"].notna()
+    df["days_late"] = (df["Actual_Delivery_Date"] - df["Promised_Date"]).dt.days
+    df["fill_rate"] = (df["Delivered_Units"] / df["Ordered_Units"]).round(3)
+
+    assert df["PO_ID"].is_unique
+    assert (df["Delivered_Units"].notna() == df["is_delivered"]).all()
+    assert df["fill_rate"].dropna().between(0, 1).all()
+    return df
+
+
+def clean_documents():
+    df = pd.read_csv(RAW / "operational_documents.csv", parse_dates=["Effective_Date"])
+    # Superseded documents contradict the current rules, so leave them out.
+    return df[df["Status"] == "Current"].reset_index(drop=True)
+
+
 if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
 
@@ -54,3 +75,11 @@ if __name__ == "__main__":
     print(f"Demand: {len(demand)} rows, {demand['is_stockout'].sum()} stockout rows")
     print(demand["demand_source"].value_counts().to_string())
     print(f"Receipts calculated: {demand['receipt_calculated'].notna().sum()}")
+
+    deliveries = clean_deliveries()
+    deliveries.to_csv(OUT / "deliveries.csv", index=False)
+    print(f"Deliveries: {len(deliveries)} orders, {(~deliveries['is_delivered']).sum()} not yet delivered")
+
+    documents = clean_documents()
+    documents.to_csv(OUT / "documents.csv", index=False)
+    print(f"Documents: {len(documents)} current ones kept")
