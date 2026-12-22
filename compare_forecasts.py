@@ -10,12 +10,12 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from joblib import Parallel, delayed
 
-from forecast import METHODS, SERIES, load_demand
+from forecast import CHOSEN, METHODS, SERIES, load_demand
 
 RESULTS = Path(__file__).parent / "results"
 # Each date is "today"; the test is the 7 days after it.
-CHOOSE = list(pd.date_range("2026-08-03", periods=5, freq="7D"))  # used to pick the winner
-CHECK = list(pd.date_range("2026-09-07", periods=3, freq="7D"))   # never used to pick
+CHOOSE = list(pd.date_range("2026-08-03", periods=5, freq="7D"))  # used to compare methods
+CHECK = list(pd.date_range("2026-09-07", periods=3, freq="7D"))   # later weeks, to see if the ranking holds
 
 
 def run(name, today, table, recorded):
@@ -41,12 +41,12 @@ def scores(df):
     return pd.DataFrame({m: score(df[df["method"] == m]) for m in METHODS}).T
 
 
-def chart(table, winner):
+def chart(table):
     t = table.sort_values("choose: daily WAPE %", ascending=False)
     fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True, sharex=True)
-    for ax, part, title in zip(axes, ["choose", "check"], ["5 weeks used to choose", "3 later weeks used to check"]):
+    for ax, part, title in zip(axes, ["choose", "check"], ["First 5 test weeks", "Last 3 test weeks"]):
         values = t[f"{part}: daily WAPE %"]
-        ax.barh(t.index, values, height=0.6, color=["#c2541b" if m == winner else "#cbb994" for m in t.index])
+        ax.barh(t.index, values, height=0.6, color=["#c2541b" if m == CHOSEN else "#cbb994" for m in t.index])
         for i, v in enumerate(values):
             ax.text(v + 0.2, i, f"{v:.1f}%", va="center", color="#3b332c", fontsize=9)
         ax.set_title(title, loc="left", fontsize=10, color="#3b332c")
@@ -72,6 +72,7 @@ if __name__ == "__main__":
     result.index.name = "method"
     winner = result["choose: daily WAPE %"].idxmin()
     result.round(2).to_csv(RESULTS / "forecast_comparison.csv")
-    chart(result, winner)
+    chart(result)
     print(result.round(1).to_string())
     print("\nLowest error on the 5 choosing weeks:", winner)
+    print("Method we use:", CHOSEN)

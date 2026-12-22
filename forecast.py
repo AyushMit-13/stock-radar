@@ -122,3 +122,6 @@ METHODS = {
     "Random forest": random_forest,
     "Gradient boosting": gradient_boosting,
 }
+
+# Practically tied with the 7-day average x weekday in the backtest; chosen as a simple, explainable ML model.
+CHOSEN = "Ridge regression"
