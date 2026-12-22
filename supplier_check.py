@@ -70,7 +70,7 @@ if __name__ == "__main__":
     card.round(3).to_csv(RESULTS / "supplier_scorecard.csv")
     judged[["PO_ID", "Supplier_ID", *SERIES, "Ordered_Units", "Promised_Date", "Delivery_Status",
             "expected_date", "expected_units", "verdict", "reason"]].to_csv(RESULTS / "undelivered_orders.csv", index=False)
-    both.sort_values("short_with_deliveries", ascending=False).round(1).to_csv(RESULTS / "shortages_with_deliveries.csv")
+    both.sort_values("short_with_deliveries", ascending=False).round(3).to_csv(RESULTS / "shortages_with_deliveries.csv")
 
     print(card.round(2).to_string(), "\n")
     print(judged["verdict"].value_counts().to_string(), "\n")

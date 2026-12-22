@@ -90,7 +90,7 @@ if __name__ == "__main__":
     result = check(stock_on(today), forecast).sort_values("short_likely", ascending=False)
     assert len(result) == 30
     assert (result["short_high"] >= result["short_likely"]).all()
-    result.round(1).to_csv(RESULTS / "shortages.csv", index=False)
+    result.round(3).to_csv(RESULTS / "shortages.csv", index=False)
     heatmap(result)
 
     print(result["rating"].value_counts().to_string(), "\n")
